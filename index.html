@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>라면 마스터 타이머 - 가치있는미래교육연구소</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f8f9fa; }
+        .timer-display { font-variant-numeric: tabular-nums; }
+        .active-step { border-left: 4px solid #ef4444; background-color: #fef2f2; transition: all 0.3s ease; }
+        .step-item { transition: all 0.2s ease; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-red-600 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">🍜 라면 마스터 타이머</h1>
+            <div class="text-sm text-right">
+                <p>개발자: 가치있는미래교육연구소</p>
+                <p class="font-bold">대표 김병찬</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto p-4 flex flex-col md:flex-row gap-6">
+        
+        <!-- Left Panel: Configuration -->
+        <aside class="w-full md:w-1/3 bg-white p-6 rounded-xl shadow-md space-y-6">
+            <section>
+                <label class="block text-sm font-bold text-gray-700 mb-2">🌐 Language / 언어</label>
+                <select id="langSelect" class="w-full p-2 border rounded-md focus:ring-2 focus:ring-red-500 outline-none">
+                    <option value="ko-KR">한국어 (Korean)</option>
+                    <option value="en-US">English (영어)</option>
+                    <option value="ja-JP">日本語 (일본어)</option>
+                    <option value="zh-CN">简体中文 (중국어)</option>
+                    <option value="es-ES">Español (스페인어)</option>
+                    <option value="de-DE">Deutsch (독일어)</option>
+                    <option value="vi-VN">Tiếng Việt (베트남어)</option>
+                </select>
+            </section>
+
+            <section>
+                <label class="block text-sm font-bold text-gray-700 mb-2">🍜 Ramen Type / 라면 종류</label>
+                <select id="ramenType" class="w-full p-2 border rounded-md focus:ring-2 focus:ring-red-500 outline-none">
+                    <option value="standard">일반 라면 (4분 30초)</option>
+                    <option value="thin">얇은 면 (3분 30초)</option>
+                    <option value="thick">굵은 면/짬뽕 (5분)</option>
+                    <option value="stir">볶음면/짜장 (5분 30초)</option>
+                </select>
+            </section>
+
+            <section>
+                <label class="block text-sm font-bold text-gray-700 mb-2">🔥 Heat Source / 열원</label>
+                <div class="flex gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="heat" value="gas" checked class="accent-red-600"> 가스레인지
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="heat" value="induction" class="accent-red-600"> 인덕션
+                    </label>
+                </div>
+            </section>
+
+            <section>
+                <label class="block text-sm font-bold text-gray-700 mb-2">🥚 Toppings / 토핑</label>
+                <div class="grid grid-cols-2 gap-2 text-sm">
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="riceCake" class="topping accent-red-600"> 떡국떡</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="greenOnion" class="topping accent-red-600"> 파</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="cheese" class="topping accent-red-600"> 치즈</label>
+                    <label class="flex items-center gap-2 cursor-pointer" id="eggOption">
+                        <input type="checkbox" value="egg" id="eggToggle" class="topping accent-red-600"> 계란
+                    </label>
+                </div>
+                <div id="eggDetail" class="mt-2 hidden pl-6 py-2 border-l-2 border-red-100 bg-red-50 rounded-r-md">
+                    <label class="mr-4 cursor-pointer"><input type="radio" name="eggType" value="soft" checked class="accent-red-600"> 반숙</label>
+                    <label class="cursor-pointer"><input type="radio" name="eggType" value="hard" class="accent-red-600"> 완숙</label>
+                </div>
+            </section>
+
+            <button id="startProgram" class="w-full bg-red-600 text-white py-3 rounded-lg font-bold hover:bg-red-700 transition transform active:scale-95 shadow-md">
+                조리 시작하기 (Initialize)
+            </button>
+        </aside>
+
+        <!-- Right Panel: Timer & Status -->
+        <article class="w-full md:w-2/3 bg-white p-6 rounded-xl shadow-md flex flex-col min-h-[500px]">
+            <div id="welcomeMessage" class="flex-grow flex flex-col items-center justify-center text-gray-400 space-y-4">
+                <span class="text-7xl">👨‍🍳</span>
+                <p class="text-xl font-medium">원하는 라면과 옵션을 선택한 뒤 시작하세요.</p>
+            </div>
+
+            <div id="timerContainer" class="hidden h-full flex flex-col">
+                <!-- Current Progress Header -->
+                <div class="text-center mb-6">
+                    <h2 id="currentStepTitle" class="text-3xl font-bold text-gray-800">준비 중...</h2>
+                    <div id="mainTimer" class="timer-display text-8xl font-black text-red-600 my-4 tracking-tighter">00:00</div>
+                    <p id="stepInstruction" class="text-lg text-gray-600 font-medium h-8"></p>
+                </div>
+
+                <!-- Steps List -->
+                <div id="stepsList" class="flex-grow space-y-3 overflow-y-auto mb-6 pr-2 max-h-64">
+                    <!-- Steps will be injected here -->
+                </div>
+
+                <!-- Control Buttons -->
+                <div class="flex gap-4 mt-auto">
+                    <button id="stepControlBtn" class="flex-1 bg-blue-600 text-white py-4 rounded-xl font-bold text-xl hover:bg-blue-700 shadow-lg transition active:scale-95">
+                        단계 시작 (Start)
+                    </button>
+                    <button id="nextStepBtn" class="flex-1 bg-gray-200 text-gray-700 py-4 rounded-xl font-bold text-xl hover:bg-gray-300 transition active:scale-95">
+                        다음 단계 (Next)
+                    </button>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <script>
+        // --- Translations ---
+        const translations = {
+            'ko-KR': {
+                boil: "물을 끓여주세요.",
+                addRamen: "면과 스프를 넣어주세요.",
+                addTopping: (name) => `${name}을 넣어주세요.`,
+                finish: "조리가 완료되었습니다! 맛있게 드세요.",
+                startBtn: "단계 시작",
+                stopBtn: "일시 정지",
+                nextBtn: "다음 단계",
+                waterStep: "물 끓이기",
+                ramenStep: "면 조리",
+                eggStep: "계란 조리",
+                toppingStep: "토핑 추가",
+                eggSoft: "반숙 계란",
+                eggHard: "완숙 계란",
+                riceCake: "떡국떡",
+                greenOnion: "파",
+                cheese: "치즈",
+                stepComplete: "단계가 완료되었습니다. 시작 버튼을 눌러 다음을 진행하세요."
+            },
+            'en-US': {
+                boil: "Please boil the water.",
+                addRamen: "Add noodles and soup base.",
+                addTopping: (name) => `Add ${name} now.`,
+                finish: "Cooking complete! Enjoy your meal.",
+                startBtn: "Start Step",
+                stopBtn: "Pause",
+                nextBtn: "Next Step",
+                waterStep: "Boiling Water",
+                ramenStep: "Cooking Ramen",
+                eggStep: "Egg Cooking",
+                toppingStep: "Add Topping",
+                eggSoft: "Soft-boiled Egg",
+                eggHard: "Hard-boiled Egg",
+                riceCake: "Rice cake",
+                greenOnion: "Green onion",
+                cheese: "Cheese",
+                stepComplete: "Step complete. Press start for the next one."
+            }
+            // (Other languages omitted for brevity but logic handles fallback)
+        };
+
+        const getTrans = (lang, key) => {
+            const set = translations[lang] || translations['en-US'];
+            return set[key] || translations['en-US'][key];
+        };
+
+        let currentSteps = [];
+        let currentStepIdx = 0;
+        let timerInterval = null;
+        let timeLeft = 0;
+        let isRunning = false;
+
+        const langSelect = document.getElementById('langSelect');
+        const eggToggle = document.getElementById('eggToggle');
+        const eggDetail = document.getElementById('eggDetail');
+
+        eggToggle.addEventListener('change', (e) => {
+            eggDetail.classList.toggle('hidden', !e.target.checked);
+        });
+
+        // Fixed Regex for Emojis to avoid SyntaxError in older/different engines
+        const speak = (text) => {
+            if (!window.speechSynthesis) return;
+            const msg = new SpeechSynthesisUtterance();
+            // Robust emoji removal without relying on complex range regex
+            msg.text = text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDE4F]|\uD83D[\uDE80-\uDEFF]/g, ""); 
+            msg.lang = langSelect.value;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(msg);
+        };
+
+        document.getElementById('startProgram').addEventListener('click', () => {
+            setupCookingPlan();
+            document.getElementById('welcomeMessage').classList.add('hidden');
+            document.getElementById('timerContainer').classList.remove('hidden');
+            renderSteps();
+            goToStep(0);
+        });
+
+        function setupCookingPlan() {
+            const lang = langSelect.value;
+            const ramen = document.getElementById('ramenType').value;
+            const heat = document.querySelector('input[name="heat"]:checked').value;
+            const toppings = Array.from(document.querySelectorAll('.topping:checked')).map(cb => cb.value);
+            
+            currentSteps = [];
+
+            // 1. Water
+            const waterTime = (heat === 'induction') ? 150 : 210; 
+            currentSteps.push({ title: getTrans(lang, 'waterStep'), time: waterTime, msg: getTrans(lang, 'boil') });
+
+            // 2. Ramen
+            let ramenTime = 270; 
+            if(ramen === 'thin') ramenTime = 210;
+            if(ramen === 'thick') ramenTime = 300;
+            if(ramen === 'stir') ramenTime = 330;
+            currentSteps.push({ title: getTrans(lang, 'ramenStep'), time: ramenTime, msg: getTrans(lang, 'addRamen') });
+
+            // 3. Toppings
+            toppings.forEach(t => {
+                if(t === 'egg') {
+                    const type = document.querySelector('input[name="eggType"]:checked').value;
+                    currentSteps.push({
+                        title: getTrans(lang, 'eggStep'),
+                        time: (type === 'soft' ? 60 : 120),
+                        msg: (type === 'soft' ? getTrans(lang, 'eggSoft') : getTrans(lang, 'eggHard')) + " " + getTrans(lang, 'toppingStep')
+                    });
+                } else {
+                    currentSteps.push({ 
+                        title: getTrans(lang, t), 
+                        time: 30, 
+                        msg: typeof getTrans(lang, 'addTopping') === 'function' ? getTrans(lang, 'addTopping')(getTrans(lang, t)) : getTrans(lang, 'addTopping') 
+                    });
+                }
+            });
+
+            currentSteps.push({ title: "FINISH", time: 0, msg: getTrans(lang, 'finish') });
+        }
+
+        function renderSteps() {
+            const list = document.getElementById('stepsList');
+            list.innerHTML = '';
+            currentSteps.forEach((step, idx) => {
+                const div = document.createElement('div');
+                div.className = `p-4 border rounded-lg flex justify-between items-center step-item step-item-${idx} bg-white`;
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm font-bold text-gray-400">${idx + 1}</span>
+                        <div>
+                            <p class="font-bold text-gray-800">${step.title}</p>
+                            <p class="text-xs text-gray-400">${step.time > 0 ? Math.floor(step.time/60) + "m " + (step.time%60) + "s" : "-"}</p>
+                        </div>
+                    </div>
+                    <div class="status-icon">⚪</div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function goToStep(idx) {
+            if(idx >= currentSteps.length) return;
+            
+            clearInterval(timerInterval);
+            isRunning = false;
+            currentStepIdx = idx;
+            const step = currentSteps[idx];
+            
+            timeLeft = step.time;
+            updateTimerDisplay();
+            
+            document.getElementById('currentStepTitle').innerText = step.title;
+            document.getElementById('stepInstruction').innerText = ""; 
+            document.getElementById('stepControlBtn').innerText = getTrans(langSelect.value, 'startBtn');
+            
+            document.querySelectorAll('.active-step').forEach(el => el.classList.remove('active-step'));
+            const activeEl = document.querySelector(`.step-item-${idx}`);
+            if(activeEl) activeEl.classList.add('active-step');
+
+            if(step.time === 0) {
+                document.getElementById('stepInstruction').innerText = step.msg;
+                speak(step.msg);
+                document.getElementById('stepControlBtn').classList.add('hidden');
+            } else {
+                document.getElementById('stepControlBtn').classList.remove('hidden');
+            }
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            document.getElementById('mainTimer').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        document.getElementById('stepControlBtn').addEventListener('click', () => {
+            if(!isRunning) {
+                isRunning = true;
+                const lang = langSelect.value;
+                document.getElementById('stepControlBtn').innerText = getTrans(lang, 'stopBtn');
+                document.getElementById('stepInstruction').innerText = currentSteps[currentStepIdx].msg;
+                speak(currentSteps[currentStepIdx].msg);
+                
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if(timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        isRunning = false;
+                        speak(getTrans(lang, 'stepComplete'));
+                        document.querySelector(`.step-item-${currentStepIdx} .status-icon`).innerText = '✅';
+                        document.getElementById('stepControlBtn').innerText = getTrans(lang, 'startBtn');
+                    }
+                }, 1000);
+            } else {
+                clearInterval(timerInterval);
+                isRunning = false;
+                document.getElementById('stepControlBtn').innerText = getTrans(langSelect.value, 'startBtn');
+            }
+        });
+
+        document.getElementById('nextStepBtn').addEventListener('click', () => {
+            if(currentStepIdx < currentSteps.length - 1) {
+                goToStep(currentStepIdx + 1);
+            }
+        });
+
+    </script>
+</body>
+</html>
